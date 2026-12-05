@@ -41,6 +41,9 @@ namespace element {
     command line flag, and on Windows the shortcut "Run: Minimized" option. */
 static bool shouldStartHidden (Settings& settings)
 {
+    if (SystemStats::getEnvironmentVariable ("ELEMENT_PLUGIN_ONLY", "") == "1")
+        return true;
+
     if (! SystemTray::isAvailable() || ! settings.isSystrayEnabled())
         return false;
 
@@ -613,6 +616,26 @@ PluginWindow* GuiService::getPluginWindow (const Node& node) const
     return nullptr;
 }
 
+void GuiService::showPluginOnlyWindow (const Node& graph)
+{
+    if (! windowManager || ! graph.isValid())
+        return;
+
+    for (int i = 0; i < graph.getNumNodes(); ++i)
+    {
+        const Node node (graph.getNode (i));
+        if (! node.isValid() || node.isGraph() || node.isIONode())
+            continue;
+        if (node.isMidiInputDevice() || node.isMidiOutputDevice())
+            continue;
+        if (auto* window = windowManager->createPluginWindowFor (node))
+        {
+            window->setVisible (true);
+            window->toFront (true);
+        }
+    }
+}
+
 void GuiService::showPluginWindowsFor (const Node& node, const bool recursive, const bool force, const bool focus)
 {
     if (! node.isGraph())
@@ -681,6 +704,13 @@ bool GuiService::haveActiveWindows() const
 
 void GuiService::run()
 {
+    if (SystemStats::getEnvironmentVariable ("ELEMENT_PLUGIN_ONLY", "") == "1")
+    {
+        Desktop::getInstance().setGlobalScaleFactor (
+            context().settings().getDesktopScale());
+        return;
+    }
+
     auto& settings = context().settings();
     PropertiesFile* const pf = settings.getUserSettings();
 

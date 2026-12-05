@@ -156,20 +156,26 @@ void Services::run()
 {
     activate();
 
+    const bool pluginOnly = SystemStats::getEnvironmentVariable ("ELEMENT_PLUGIN_ONLY", "") == "1";
+
     // need content component parented for the following init routines
     // TODO: better controlled startup procedure
     if (auto* gui = find<GuiService>())
-        gui->run();
+        if (! pluginOnly)
+            gui->run();
 
-    auto finish = [this]() {
+    auto finish = [this, pluginOnly]() {
         auto session = context().session();
         if (auto* gui = find<GuiService>())
         {
-            gui->stabilizeContent();
             const Node graph (session->getActiveGraph());
+            if (pluginOnly)
+            {
+                gui->showPluginOnlyWindow (graph);
+                return;
+            }
+            gui->stabilizeContent();
             auto* const window = gui->getMainWindow();
-
-            // don't show plugin windows on load if the UI is hidden
             if (graph.isValid() && window != nullptr && window->isOnDesktop())
                 gui->showPluginWindowsFor (graph);
         }

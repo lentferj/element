@@ -77,6 +77,13 @@ public:
     /** present a plugin window */
     void presentPluginWindow (const Node& node, const bool focus = false);
 
+    /** Create a bare plugin window for the first plugin in a graph.
+
+        Used by the launcher's plugin-only mode: no session tree, graph
+        editor or main window is created.
+    */
+    void showPluginOnlyWindow (const Node& graph);
+
     /** Sync all UI elements with application/plugin */
     void stabilizeContent();
 

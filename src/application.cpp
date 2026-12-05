@@ -475,6 +475,13 @@ void Application::finishLaunching()
         startTimer (10 * 1000);
 
     maybeOpenCommandLineFile (launchCommandLine);
+
+    if (SystemStats::getEnvironmentVariable ("ELEMENT_PLUGIN_ONLY", "") == "1")
+    {
+        if (auto* gui = world->services().find<GuiService>())
+            if (auto session = world->session())
+                gui->showPluginOnlyWindow (session->getActiveGraph());
+    }
 }
 
 void Application::AuthStartupThread::run()

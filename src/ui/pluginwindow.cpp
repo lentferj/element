@@ -43,6 +43,12 @@ public:
         addAndMakeVisible (editor.get());
         editor->addComponentListener (this);
 
+        if (minimal)
+        {
+            toolbar->setVisible (false);
+            editor->setVisible (true);
+        }
+
         addAndMakeVisible (nodeButton);
         nodeButton.setButtonText ("n");
         nodeButton.setColour (TextButton::buttonOnColourId, Colours::red);
@@ -90,7 +96,8 @@ public:
 
     void updateSize()
     {
-        const int height = jmax (editor->getHeight(), 100) + toolbar->getHeight();
+        const int toolbarHeight = minimal ? 0 : toolbar->getHeight();
+        const int height = jmax (editor->getHeight(), 100) + toolbarHeight;
         setSize (editor->getWidth(), height + 4);
     }
 
@@ -99,7 +106,7 @@ public:
         editor->removeComponentListener (this);
         auto r (getLocalBounds().reduced (2));
 
-        if (toolbar->getThickness())
+        if (! minimal && toolbar->getThickness())
         {
             auto r2 = r.removeFromTop (toolbar->getThickness());
             toolbar->setBounds (r2);
@@ -195,6 +202,7 @@ public:
     }
 
 private:
+    const bool minimal = SystemStats::getEnvironmentVariable ("ELEMENT_PLUGIN_ONLY", "") == "1";
     std::unique_ptr<PluginWindowToolbar> toolbar;
     SettingButton nodeButton;
     PowerButton powerButton;
@@ -389,6 +397,12 @@ void PluginWindow::moved()
 
 void PluginWindow::closeButtonPressed()
 {
+    if (SystemStats::getEnvironmentVariable ("ELEMENT_PLUGIN_ONLY", "") == "1")
+    {
+        if (auto* app = JUCEApplication::getInstance())
+            app->systemRequestedQuit();
+        return;
+    }
     gui.closePluginWindow (this);
 }
 
