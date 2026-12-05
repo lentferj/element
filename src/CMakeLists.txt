@@ -71,10 +71,13 @@ target_compile_definitions(element
         JUCE_USE_CURL=1
         JUCE_USE_XRENDER=1
         JUCE_LOAD_CURL_SYMBOLS_LAZILY=1
-        JUCE_PLUGINHOST_LV2=1
         JUCE_PLUGINHOST_VST3=1
         JUCE_PLUGINHOST_AU=1
         JUCE_VST3_CAN_REPLACE_VST2=0)
+
+if(ELEMENT_ENABLE_LV2)
+    target_compile_definitions(element PUBLIC JUCE_PLUGINHOST_LV2=1)
+endif()
 
 target_link_libraries(element
     PUBLIC
