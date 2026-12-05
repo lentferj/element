@@ -107,11 +107,24 @@ Settings::Settings()
     opts.applicationName << "_Debug";
 #endif
 
+    // A hosted instance can be given its own settings directory.  JUCE's
+    // PropertiesFile resolves folderName relative to $HOME on Linux.
+    const auto configHome = SystemStats::getEnvironmentVariable ("ELEMENT_CONFIG_HOME", "");
+    if (configHome.isNotEmpty())
+    {
+        const auto home = File ("~").getFullPathName();
+        opts.folderName = configHome.startsWith (home)
+                              ? configHome.substring (home.length()).trimCharactersAtStart ("/")
+                              : configHome;
+    }
+    else
+    {
 #if JUCE_LINUX
-    opts.folderName = String (".config/@0@").replace ("@0@", EL_APP_DATA_SUBDIR);
+        opts.folderName = String (".config/@0@").replace ("@0@", EL_APP_DATA_SUBDIR);
 #else
-    opts.folderName = EL_APP_DATA_SUBDIR;
+        opts.folderName = EL_APP_DATA_SUBDIR;
 #endif
+    }
 
     setStorageParameters (opts);
 }

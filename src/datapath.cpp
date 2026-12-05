@@ -50,6 +50,10 @@ const void DataPath::initializeDefaultLocation()
 
 const File DataPath::applicationDataDir()
 {
+    const auto configHome = SystemStats::getEnvironmentVariable ("ELEMENT_CONFIG_HOME", "");
+    if (configHome.isNotEmpty())
+        return File (configHome);
+
 #if JUCE_MAC
     return File::getSpecialLocation (File::userApplicationDataDirectory)
         .getChildFile ("Application Support")
