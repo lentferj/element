@@ -98,11 +98,18 @@ public:
     {
         const int toolbarHeight = minimal ? 0 : toolbar->getHeight();
         const int height = jmax (editor->getHeight(), 100) + toolbarHeight;
-        setSize (editor->getWidth(), height + 4);
+        if (getWidth() != editor->getWidth() || getHeight() != height + 4)
+            setSize (editor->getWidth(), height + 4);
     }
 
     void resized() override
     {
+        if (minimal)
+        {
+            editor->setBounds (getLocalBounds().withTrimmedBottom (4));
+            return;
+        }
+
         editor->removeComponentListener (this);
         auto r (getLocalBounds().reduced (2));
 
@@ -286,8 +293,9 @@ PluginWindow::PluginWindow (GuiService& g, Component* const ui, const Node& n)
         useResizeHandle = false;
     }
 
-    const bool defaultOnTop = g.context().settings().pluginWindowsOnTop();
-    setAlwaysOnTop ((bool) node.getProperty (tags::windowOnTop, defaultOnTop));
+    const bool pluginOnly = SystemStats::getEnvironmentVariable ("ELEMENT_PLUGIN_ONLY", "") == "1";
+    const bool defaultOnTop = pluginOnly ? false : g.context().settings().pluginWindowsOnTop();
+    setAlwaysOnTop (pluginOnly ? false : (bool) node.getProperty (tags::windowOnTop, defaultOnTop));
 
     auto* const content = new PluginWindowContent (ui, node);
     setContentOwned (content, true);
