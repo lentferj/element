@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include <atomic>
+#include <cstdlib>
 #include <element/application.hpp>
 #include <element/services.hpp>
 #include <element/version.hpp>
@@ -344,6 +345,16 @@ void Application::systemRequestedQuit()
     }
 
     auto* sc = world->services().find<SessionService>();
+
+    // Hosted plugin slots save their state and then exit without tearing
+    // down plugins: several u-he builds abort in their destructor when the
+    // host is closing, which would otherwise produce a crash on every stop.
+    if (SystemStats::getEnvironmentVariable ("ELEMENT_FAST_QUIT", "") == "1")
+    {
+        if (sc != nullptr && sc->getSessionFile().existsAsFile())
+            sc->saveSession (false, false, false);
+        std::_Exit (0);
+    }
 
     if (world->settings().askToSaveSession())
     {
