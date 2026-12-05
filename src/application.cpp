@@ -48,8 +48,8 @@ static std::atomic<int> sCanShutdown { 0 };
 class Startup : public ActionBroadcaster
 {
 public:
-    Startup (Context& w)
-        : world (w), isFirstRun (false) {}
+    Startup (Context& w, bool skipSearch)
+        : world (w), isFirstRun (false), skipPluginSearch (skipSearch) {}
     ~Startup() {}
 
     void launchApplication()
@@ -77,6 +77,7 @@ private:
     friend class Application;
     Context& world;
     bool isFirstRun;
+    bool skipPluginSearch;
 
     void setupAudioEngine()
     {
@@ -156,7 +157,8 @@ private:
         }
 
         plugins.scanInternalPlugins();
-        plugins.searchUnverifiedPlugins();
+        if (! skipPluginSearch)
+            plugins.searchUnverifiedPlugins();
     }
 
     void setupScripting()
@@ -217,6 +219,9 @@ void Application::initialise (const String& commandLine)
     if (maybeLaunchScannerWorker (commandLine))
         return;
 
+    skipPluginSearch = commandLine.contains ("--no-scan");
+    launchCommandLine = commandLine.replace ("--no-scan", "").trim();
+
     if (sendCommandLineToPreexistingInstance())
     {
         quit();
@@ -228,7 +233,7 @@ void Application::initialise (const String& commandLine)
     // never runs this code at all.
     CrashLog::install (Log::getMainLogFile());
 
-    world = std::make_unique<Context> (RunMode::Standalone, commandLine);
+    world = std::make_unique<Context> (RunMode::Standalone, launchCommandLine);
     initializeModulePath();
     printCopyNotice();
 
@@ -240,7 +245,7 @@ void Application::initialise (const String& commandLine)
 
     // Handle URL scheme if passed on command line. On Windows the URL arrives as a
     // quoted argument (element.exe "element://..."), so strip quotes before matching.
-    const auto url = commandLine.unquoted().trim();
+    const auto url = launchCommandLine.unquoted().trim();
     if (url.startsWith ("element://"))
         handleURLSchemeCallback (url);
 }
@@ -396,7 +401,7 @@ void Application::anotherInstanceStarted (const String& commandLine)
         return;
     }
 
-    maybeOpenCommandLineFile (commandLine);
+    maybeOpenCommandLineFile (commandLine.replace ("--no-scan", "").trim());
 }
 
 void Application::handleURLSchemeCallback (const String& urlString)
@@ -450,7 +455,7 @@ void Application::finishLaunching()
     if (! isFirstRun && world->settings().checkForUpdates())
         startTimer (10 * 1000);
 
-    maybeOpenCommandLineFile (getCommandLineParameters());
+    maybeOpenCommandLineFile (launchCommandLine);
 }
 
 void Application::AuthStartupThread::run()
@@ -501,7 +506,7 @@ void Application::launchApplication()
     if (startup != nullptr)
         return;
 
-    startup = std::make_unique<Startup> (*world);
+    startup = std::make_unique<Startup> (*world, skipPluginSearch);
     startup->addActionListener (this);
     startup->launchApplication();
 #if JUCE_LINUX

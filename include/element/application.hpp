@@ -152,6 +152,7 @@ private:
     };
 
     juce::String launchCommandLine;                       ///< The command line used to launch the app
+    bool skipPluginSearch = false;                        ///< Set by --no-scan; skip the startup plugin search
     std::unique_ptr<Context> world;                       ///< The application context and services
     std::unique_ptr<Startup> startup;                     ///< Handles startup initialization
     std::unique_ptr<AuthStartupThread> authStartupThread; ///< Startup auth refresh thread
