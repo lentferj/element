@@ -205,7 +205,15 @@ Application::Application()
 
 Application::~Application() {}
 
-const String Application::getApplicationName() { return "Element"; }
+const String Application::getApplicationName()
+{
+    // Per-slot instances use a distinct JUCE application name: the
+    // single-instance lock and the command-line broadcast are both keyed by
+    // it, so "Element-diva" and "Element-repro" can run side by side while a
+    // second launch of the same slot still forwards to the running one.
+    const auto instance = SystemStats::getEnvironmentVariable ("ELEMENT_INSTANCE", "").trim();
+    return instance.isEmpty() ? String ("Element") : String ("Element-") + instance;
+}
 
 const String Application::getApplicationVersion() { return ELEMENT_VERSION_STRING; }
 

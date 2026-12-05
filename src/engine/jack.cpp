@@ -832,12 +832,12 @@ public:
         {
             // scan for output devices
             for (JackPortIterator i (client, false); i.next();)
-                if (i.getClientName() != (EL_JACK_CLIENT_NAME) && ! inputNames.contains (i.getClientName()))
+                if (i.getClientName() != _client.getName() && ! inputNames.contains (i.getClientName()))
                     inputNames.add (i.getClientName());
 
             // scan for input devices
             for (JackPortIterator i (client, true); i.next();)
-                if (i.getClientName() != (EL_JACK_CLIENT_NAME) && ! outputNames.contains (i.getClientName()))
+                if (i.getClientName() != _client.getName() && ! outputNames.contains (i.getClientName()))
                     outputNames.add (i.getClientName());
 
             element::jack_client_close (client);

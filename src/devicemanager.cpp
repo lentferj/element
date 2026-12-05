@@ -213,7 +213,17 @@ public:
     DeviceManager& owner;
     AudioEnginePtr engine;
 #if ELEMENT_USE_JACK
-    JackClient jack { "Element", 2, "main_in_", 2, "main_out_" };
+    // JACK client names are per-slot so every hosted plugin keeps its own
+    // audio client (and therefore its own routing). JACK allows at most 64
+    // bytes including the terminator.
+    static juce::String jackClientName()
+    {
+        auto name = juce::SystemStats::getEnvironmentVariable ("ELEMENT_JACK_NAME", "Element").trim();
+        if (name.isEmpty())
+            name = "Element";
+        return name.substring (0, 63);
+    }
+    JackClient jack { jackClientName(), 2, "main_in_", 2, "main_out_" };
 #endif
 
     juce::ReferenceCountedArray<DeviceManager::LevelMeter> levelsIn, levelsOut;
